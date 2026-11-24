@@ -87,10 +87,10 @@ if (in_array($job, ['poll', 'all'], true)) {
     }
 
     // 3) 整单状态聚合
-    $rows = db()->query('SELECT order_id FROM jf_orders WHERE status IN ("processing","paid") LIMIT 100')->fetchAll();
+    $rows = db()->query('SELECT id FROM jf_orders WHERE status IN ("processing","paid") LIMIT 100')->fetchAll();
     foreach ($rows as $r) {
         $s = db()->prepare('SELECT status,COUNT(*) c FROM jf_order_items WHERE order_id=? GROUP BY status');
-        $s->execute([(int) $r['order_id']]);
+        $s->execute([(int) $r['id']]);
         $all = $s->fetchAll();
         $total = array_sum(array_column($all, 'c'));
         $published = 0;
@@ -104,7 +104,7 @@ if (in_array($job, ['poll', 'all'], true)) {
             }
         }
         $status = $published === $total ? 'published' : ($published + $bad === $total ? 'partial' : 'processing');
-        db()->prepare('UPDATE jf_orders SET status=?,updated_at=? WHERE id=?')->execute([$status, now(), (int) $r['order_id']]);
+        db()->prepare('UPDATE jf_orders SET status=?,updated_at=? WHERE id=?')->execute([$status, now(), (int) $r['id']]);
     }
     $log('聚合完成');
 }
