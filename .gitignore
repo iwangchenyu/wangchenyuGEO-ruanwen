@@ -1,0 +1,23 @@
+# 依赖与运行时
+*.log
+*.tmp
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+
+# 本地配置：含数据库密码与上游密钥，禁止入库
+app/config.php
+app/config.local.php
+.env
+
+# 用户上传与站点运行产物
+public/uploads/
+public/cache/
+runtime/
+
+# 备份与临时文件
+*.sql.gz
+*.tgz
+*.zip
+backup/
