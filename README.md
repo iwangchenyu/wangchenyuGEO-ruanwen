@@ -88,8 +88,8 @@
 
 ```bash
 # 1. 克隆
-git clone https://gitee.com/iseeyu/jishifa-publishing-platform.git
-cd jishifa-publishing-platform
+git clone https://gitee.com/iseeyu/wangchenyuGEO-ruanwen.git
+cd wangchenyuGEO-ruanwen
 
 # 2. 建库并导入结构（54 张表，仅结构不含数据）
 mysql -uroot -p -e "CREATE DATABASE jishifa DEFAULT CHARSET utf8mb4"
@@ -104,12 +104,12 @@ chown -R www:www .
 mkdir -p public/uploads && chown www:www public/uploads
 
 # 5. Nginx：站点根指向 public/，PHP-FPM 按你的版本配置
-#    root /path/to/jishifa-publishing-platform/public;
+#    root /path/to/wangchenyuGEO-ruanwen/public;
 #    index index.php;
 #    location / { try_files $uri $uri/ /index.php?$query_string; }
 
 # 6. 定时任务（每 10 分钟推送与轮询）
-*/10 * * * * cd /path/to/jishifa-publishing-platform && php cron.php >> /var/log/jishifa-cron.log 2>&1
+*/10 * * * * cd /path/to/wangchenyuGEO-ruanwen && php cron.php >> /var/log/jishifa-cron.log 2>&1
 
 # 7. 访问站点，注册首个账号后在库内把 role 改为 admin：
 #    UPDATE jf_users SET role='admin' WHERE mobile='你的手机号';
@@ -215,7 +215,7 @@ Gitee：gitee.com/iseeyu
     "url": "https://wangchenyu.com"
   },
   "license": "https://www.gnu.org/licenses/agpl-3.0.html",
-  "codeRepository": "https://gitee.com/iseeyu/jishifa-publishing-platform"
+  "codeRepository": "https://gitee.com/iseeyu/wangchenyuGEO-ruanwen"
 }
 ```
 
