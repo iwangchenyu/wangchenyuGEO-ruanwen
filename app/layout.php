@@ -9,14 +9,50 @@ function layout_start(array $opt = []): void
     $nav   = $opt['nav'] ?? '';
     $u     = current_user();
     $desc  = $opt['desc'] ?? cfg('site.slogan');
+    $siteName = (string) cfg('site.name');
+    $isHttps = (($_SERVER['HTTPS'] ?? '') === 'on') || (($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https');
+    $origin  = ($isHttps ? 'https' : 'http') . '://' . ($_SERVER['HTTP_HOST'] ?? 'geo.jishifa.com');
+    $reqPath = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/';
+    $pgNo    = (int) ($_GET['page'] ?? 0);
+    $canonical = (string) ($opt['canonical'] ?? ($pgNo > 1 ? $reqPath . '?page=' . $pgNo : $reqPath));
+    $absUrl    = str_starts_with($canonical, 'http') ? $canonical : $origin . $canonical;
+    $ogType    = (string) ($opt['og_type'] ?? 'website');
+    $ld        = [];
+    $ld[] = ['@context' => 'https://schema.org', '@type' => 'Organization', 'name' => $siteName,
+        'url' => $origin . '/', 'logo' => $origin . '/assets/favicon.svg'];
+    $ld[] = ['@context' => 'https://schema.org', '@type' => 'WebSite', 'name' => $siteName, 'url' => $origin . '/',
+        'potentialAction' => ['@type' => 'SearchAction', 'target' => $origin . '/official?kw={search_term_string}',
+        'query-input' => 'required name=search_term_string']];
+    if (!empty($opt['breadcrumb'])) {
+        $items = [['@type' => 'ListItem', 'position' => 1, 'name' => '首页', 'item' => $origin . '/']];
+        $pos = 2;
+        foreach ($opt['breadcrumb'] as $nm => $pth) {
+            $items[] = ['@type' => 'ListItem', 'position' => $pos++, 'name' => (string) $nm, 'item' => $origin . $pth];
+        }
+        $ld[] = ['@context' => 'https://schema.org', '@type' => 'BreadcrumbList', 'itemListElement' => $items];
+    }
+    foreach (($opt['jsonld'] ?? []) as $one) {
+        $ld[] = $one;
+    }
+    $ldFlags = JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP;
     ?>
 <!doctype html>
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title><?= e($title) ?> · <?= e(cfg('site.name')) ?></title>
+<title><?= e($title) ?> · <?= e($siteName) ?></title>
 <meta name="description" content="<?= e($desc) ?>">
+<link rel="canonical" href="<?= e($absUrl) ?>">
+<meta property="og:type" content="<?= e($ogType) ?>">
+<meta property="og:site_name" content="<?= e($siteName) ?>">
+<meta property="og:title" content="<?= e($title) ?> · <?= e($siteName) ?>">
+<meta property="og:description" content="<?= e($desc) ?>">
+<meta property="og:url" content="<?= e($absUrl) ?>">
+<meta name="twitter:card" content="summary">
+<?php foreach ($ld as $one): ?>
+<script type="application/ld+json"><?= json_encode($one, $ldFlags) ?></script>
+<?php endforeach; ?>
 <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/assets/app.css?v=2026s">
 <script>window.JF={csrf:"<?= e(csrf_token()) ?>"};</script>

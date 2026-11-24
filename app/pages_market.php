@@ -432,7 +432,7 @@ function page_official(): void
         return '/official?' . http_build_query($q);
     };
 
-    layout_start(['title' => '官媒软文', 'nav' => 'official', 'desc' => '官媒发布位按篇定价，覆盖央媒、门户、地方与行业站。']);
+    layout_start(['title' => '官媒软文', 'nav' => 'official', 'desc' => '官媒发布位按篇定价，覆盖央媒、门户、地方与行业站。', 'breadcrumb' => ['官媒软文' => '/official']]);
     ?>
 <div class="wrap">
   <?php if (user_discount() < 1000): ?>
@@ -588,7 +588,7 @@ function page_kol(): void
     $rows = $st->fetchAll();
     $plats = db()->query('SELECT platform, COUNT(*) c FROM jf_kol WHERE accept=1 AND platform<>"" GROUP BY platform ORDER BY c DESC LIMIT 16')->fetchAll();
 
-    layout_start(['title' => '自媒体大V', 'nav' => 'kol', 'desc' => '自媒体账号按条发布，直发 / 转发 / 原创三档定价。']);
+    layout_start(['title' => '自媒体大V', 'nav' => 'kol', 'desc' => '自媒体账号按条发布，直发 / 转发 / 原创三档定价。', 'breadcrumb' => ['自媒体大V' => '/kol']]);
     ?>
 <div class="wrap">
   <?php if (user_discount() < 1000): ?>
@@ -707,7 +707,18 @@ function page_detail(string $kind, int $id): void
     $base = (int) $m['price_cent'];
     $unit = $kind === 'kol' ? '条' : '篇';
 
-    layout_start(['title' => $m['name'], 'nav' => $kindKey === 'kol' ? 'kol' : 'official']);
+    $dPath = '/' . ($kindKey === 'kol' ? 'kol' : 'official') . '/' . (int) $m['id'];
+    $dText = trim((string) preg_replace('/\s+/u', ' ', (string) $m['remark']));
+    $dText = $dText !== '' ? mb_substr($dText, 0, 110)
+        : ($m['name'] . ($kindKey === 'kol' ? ' 自媒体账号发布，按条计费' : ' 官媒发布位，按篇计费') . '，' . money($base) . ' 起');
+    $ldProduct = ['@context' => 'https://schema.org', '@type' => 'Product', 'name' => (string) $m['name'],
+        'description' => $dText, 'category' => $kindKey === 'kol' ? '自媒体大V发稿' : '官媒软文发稿', 'url' => $dPath,
+        'offers' => ['@type' => 'Offer', 'price' => number_format($base / 100, 2, '.', ''), 'priceCurrency' => 'CNY',
+            'availability' => 'https://schema.org/InStock', 'url' => $dPath]];
+    layout_start(['title' => $m['name'], 'nav' => $kindKey === 'kol' ? 'kol' : 'official', 'desc' => $dText,
+        'og_type' => 'product', 'canonical' => $dPath,
+        'breadcrumb' => [$kindKey === 'kol' ? '自媒体大V' : '官媒软文' => $kindKey === 'kol' ? '/kol' : '/official', $m['name'] => $dPath],
+        'jsonld' => [$ldProduct]]);
     ?>
 <div class="wrap" style="padding-top:26px">
   <div class="detail">
@@ -1007,7 +1018,17 @@ function page_checkout(): void
 
 function page_help(): void
 {
-    layout_start(['title' => '发稿指南', 'nav' => 'help']);
+    $faqQa = [
+        ['多久出稿？', '官媒一般 0.1–36 小时，自媒体 1–24 小时，以媒体排期为准；超过 72 小时未出稿可申请取消。'],
+        ['能否保证收录？', '标「包收录」的媒体未收录可申请补发；未标注的按媒体规则执行，不承诺收录。'],
+        ['一张订单能投多个媒体吗？', '可以。官媒与自媒体混选，一次支付、分别出稿，每条状态在订单里单独可见。'],
+        ['发票什么时候开？', '订单支付后可申请，电子发票通常 1–2 个工作日开出。'],
+    ];
+    $ldFaq = ['@context' => 'https://schema.org', '@type' => 'FAQPage', 'mainEntity' => array_map(
+        fn(array $q): array => ['@type' => 'Question', 'name' => $q[0],
+            'acceptedAnswer' => ['@type' => 'Answer', 'text' => $q[1]]], $faqQa)];
+    layout_start(['title' => '发稿指南', 'nav' => 'help', 'desc' => '计价方式、交付标准与售后规则：官媒按篇、自媒体按条、B2B 按项目。',
+        'breadcrumb' => ['发稿指南' => '/help'], 'jsonld' => [$ldFaq]]);
     ?>
 <div class="wrap" style="padding-top:32px">
   <div class="prose card" style="padding:30px">

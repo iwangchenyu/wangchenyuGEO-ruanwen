@@ -316,13 +316,48 @@ try {
         case $path === '/sitemap.xml':
             header('Content-Type: application/xml; charset=utf-8');
             $host = 'https://' . ($_SERVER['HTTP_HOST'] ?? 'geo.jishifa.com');
+            $per = 5000;
+            $nW = max(1, (int) ceil((int) db()->query('SELECT COUNT(*) FROM jf_website WHERE accept=1')->fetchColumn() / $per));
+            $nK = max(1, (int) ceil((int) db()->query('SELECT COUNT(*) FROM jf_kol WHERE accept=1')->fetchColumn() / $per));
+            echo '<?xml version="1.0" encoding="UTF-8"?><sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">';
+            echo '<sitemap><loc>' . $host . '/sitemap-main.xml</loc></sitemap>';
+            for ($i = 1; $i <= $nW; $i++) {
+                echo '<sitemap><loc>' . $host . '/sitemap-official-' . $i . '.xml</loc></sitemap>';
+            }
+            for ($i = 1; $i <= $nK; $i++) {
+                echo '<sitemap><loc>' . $host . '/sitemap-kol-' . $i . '.xml</loc></sitemap>';
+            }
+            echo '</sitemapindex>';
+            break;
+
+        case $path === '/sitemap-main.xml':
+            header('Content-Type: application/xml; charset=utf-8');
+            $host = 'https://' . ($_SERVER['HTTP_HOST'] ?? 'geo.jishifa.com');
             echo '<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">';
             foreach (['/', '/official', '/kol', '/b2b', '/help'] as $p) {
                 echo '<url><loc>' . $host . $p . '</loc></url>';
             }
-            $ids = db()->query('SELECT id FROM jf_website WHERE accept=1 ORDER BY id LIMIT 500')->fetchAll();
-            foreach ($ids as $r) {
-                echo '<url><loc>' . $host . '/official/' . (int) $r['id'] . '</loc></url>';
+            echo '</urlset>';
+            break;
+
+        case preg_match('#^/sitemap-(official|kol)-(\d+)\.xml$#', $path, $sm) === 1:
+            header('Content-Type: application/xml; charset=utf-8');
+            $kind   = $sm[1] === 'kol' ? 'kol' : 'website';
+            $tbl    = $kind === 'kol' ? 'jf_kol' : 'jf_website';
+            $prefix = $kind === 'kol' ? '/kol/' : '/official/';
+            $per    = 5000;
+            $off    = (max(1, (int) $sm[2]) - 1) * $per;
+            $total  = (int) db()->query('SELECT COUNT(*) FROM ' . $tbl . ' WHERE accept=1')->fetchColumn();
+            if ($off >= $total) {
+                http_response_code(404);
+                exit;
+            }
+            $st = db()->prepare('SELECT id FROM ' . $tbl . ' WHERE accept=1 ORDER BY id LIMIT ' . $per . ' OFFSET ' . $off);
+            $st->execute();
+            $host = 'https://' . ($_SERVER['HTTP_HOST'] ?? 'geo.jishifa.com');
+            echo '<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">';
+            foreach ($st as $r) {
+                echo '<url><loc>' . $host . $prefix . (int) $r['id'] . '</loc></url>';
             }
             echo '</urlset>';
             break;
